@@ -53,6 +53,10 @@ StmtPtr Parser::statement() {
     const Token& t = peek();
     if (t.kind != Tok::Ident) fail("expected a statement");
 
+    if (t.text == "else" || t.text == "elif") {
+        throw Error("'" + t.text + "' has to be on the same line as the closing '}'", t.line);
+    }
+
     if (t.text == "if") {
         StmtPtr s = ifStatement();
         endOfLine();
@@ -116,7 +120,11 @@ Program Parser::program() {
             if (sawExchange) throw Error("exchange declared twice", line);
             sawExchange = true;
             do {
-                prog.exchange.push_back(expectIdent("an exchange field name"));
+                int fline = peek().line;
+                std::string f = expectIdent("an exchange field name");
+                for (auto& old : prog.exchange)
+                    if (old == f) throw Error("exchange field '" + f + "' listed twice", fline);
+                prog.exchange.push_back(f);
             } while (matchOp(",") || peek().kind == Tok::Ident);
             endOfLine();
         } else if (kw == "dupe") {
@@ -132,6 +140,8 @@ Program Parser::program() {
             Const c;
             c.line = line;
             c.name = expectIdent("a constant name");
+            for (auto& old : prog.consts)
+                if (old.name == c.name) throw Error("constant '" + c.name + "' defined twice", line);
             expectOp("=");
             c.expr = expression();
             prog.consts.push_back(c);

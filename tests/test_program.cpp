@@ -79,6 +79,27 @@ TEST(error_line_number) {
     }
 }
 
+TEST(duplicate_names_rejected) {
+    CHECK_THROWS(parseProgram("exchange rst rst"));
+    CHECK_THROWS(parseProgram("let a = 1\nlet a = 2"));
+}
+
+TEST(else_on_new_line_has_clear_error) {
+    try {
+        parseProgram("points {\n if 1 == 1 {\n points = 1\n }\n else {\n points = 2\n }\n}");
+        CHECK(false);
+    } catch (const Error& e) {
+        CHECK(std::string(e.what()).find("same line") != std::string::npos);
+        CHECK_EQ(e.line, 5);
+    }
+}
+
+TEST(bonus_without_when) {
+    Program p = parseProgram("bonus \"participation\" = 50");
+    CHECK_EQ(p.bonuses.size(), size_t(1));
+    CHECK(p.bonuses[0].cond == nullptr);
+}
+
 TEST(semicolons_separate_statements) {
     Program p = parseProgram("points { let a = 1; points = a }");
     CHECK_EQ(p.points.size(), size_t(2));
