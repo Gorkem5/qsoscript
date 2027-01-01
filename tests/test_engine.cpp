@@ -123,6 +123,37 @@ TEST(rejected_qso_does_not_make_a_dupe) {
     CHECK_EQ(r.valid, 1);
 }
 
+TEST(explain_trace_has_the_steps) {
+    Program p = parseProgram(slurp(std::string(EXAMPLES_DIR) + "/frostbite.rules"));
+    std::ifstream in(std::string(EXAMPLES_DIR) + "/frostbite.cbr");
+    CabrilloLog log = readCabrillo(in, p.exchange.size());
+    RunOptions opt;
+    opt.trace = true;
+    opt.onlyQso = 5;  // VE3AAA on 80m, cw
+    Result r = runContest(p, log, opt);
+    const QsoResult& q = r.qsos[4];
+    CHECK(!q.trace.empty());
+    CHECK(!q.vars.empty());
+    std::ostringstream os;
+    printExplain(os, q);
+    std::string s = os.str();
+    CHECK(s.find("points += 1") != std::string::npos);
+    CHECK(s.find("new multiplier: qth=ON") != std::string::npos);
+    // other QSOs are not traced
+    CHECK(r.qsos[0].trace.empty());
+}
+
+TEST(explain_dupe_names_the_earlier_qso) {
+    Program p = parseProgram("exchange rst\n");
+    std::istringstream in(kTwoQso);
+    CabrilloLog log = readCabrillo(in, 1);
+    RunOptions opt;
+    opt.trace = true;
+    Result r = runContest(p, log, opt);
+    CHECK(r.qsos[1].status == QsoResult::Dupe);
+    CHECK_EQ(r.qsos[1].trace[0], std::string("dupe of QSO #1"));
+}
+
 TEST(bonus_must_be_numeric) {
     CHECK_THROWS(runText("exchange rst\nbonus \"x\" = \"abc\"\n", kTwoQso));
 }

@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -14,6 +15,7 @@ static void usage(std::ostream& o) {
     o << "qsoscript " << version() << "\n"
       << "usage:\n"
       << "  qsoscript run <rules> <log.cbr> [-v]\n"
+      << "  qsoscript explain <rules> <log.cbr> <qso-number>\n"
       << "  qsoscript --version\n";
 }
 
@@ -23,6 +25,32 @@ static bool readFile(const std::string& path, std::string& out) {
     std::stringstream ss;
     ss << f.rdbuf();
     out = ss.str();
+    return true;
+}
+
+static bool loadRules(const std::string& path, Program& prog) {
+    std::string src;
+    if (!readFile(path, src)) {
+        std::cerr << "cannot read " << path << "\n";
+        return false;
+    }
+    try {
+        prog = parseProgram(src);
+    } catch (const Error& e) {
+        std::cerr << path << ":" << e.line << ": " << e.what() << "\n";
+        return false;
+    }
+    return true;
+}
+
+static bool loadLog(const std::string& path, const Program& prog, CabrilloLog& log) {
+    std::ifstream f(path);
+    if (!f) {
+        std::cerr << "cannot read " << path << "\n";
+        return false;
+    }
+    log = readCabrillo(f, prog.exchange.size());
+    for (auto& w : log.warnings) std::cerr << "warning: " << w << "\n";
     return true;
 }
 
@@ -40,30 +68,45 @@ static int cmdRun(const std::vector<std::string>& args) {
         usage(std::cerr);
         return 2;
     }
-    std::string rulesSrc;
-    if (!readFile(files[0], rulesSrc)) {
-        std::cerr << "cannot read " << files[0] << "\n";
-        return 1;
-    }
     Program prog;
-    try {
-        prog = parseProgram(rulesSrc);
-    } catch (const Error& e) {
-        std::cerr << files[0] << ":" << e.line << ": " << e.what() << "\n";
-        return 1;
-    }
-    std::ifstream logf(files[1]);
-    if (!logf) {
-        std::cerr << "cannot read " << files[1] << "\n";
-        return 1;
-    }
-    CabrilloLog log = readCabrillo(logf, prog.exchange.size());
-    for (auto& w : log.warnings) std::cerr << "warning: " << w << "\n";
+    CabrilloLog log;
+    if (!loadRules(files[0], prog) || !loadLog(files[1], prog, log)) return 1;
     try {
         Result res = runContest(prog, log);
         printReport(std::cout, res, verbose);
     } catch (const Error& e) {
         std::cerr << files[0] << ":" << e.line << ": " << e.what() << "\n";
+        return 1;
+    }
+    return 0;
+}
+
+static int cmdExplain(const std::vector<std::string>& args) {
+    if (args.size() != 3) {
+        usage(std::cerr);
+        return 2;
+    }
+    char* end = nullptr;
+    long n = std::strtol(args[2].c_str(), &end, 10);
+    if (end == args[2].c_str() || *end != '\0' || n < 1) {
+        std::cerr << "'" << args[2] << "' is not a QSO number (1 or more)\n";
+        return 2;
+    }
+    Program prog;
+    CabrilloLog log;
+    if (!loadRules(args[0], prog) || !loadLog(args[1], prog, log)) return 1;
+    if (static_cast<size_t>(n) > log.qsos.size()) {
+        std::cerr << "the log only has " << log.qsos.size() << " QSO lines\n";
+        return 1;
+    }
+    try {
+        RunOptions opt;
+        opt.trace = true;
+        opt.onlyQso = static_cast<int>(n);
+        Result res = runContest(prog, log, opt);
+        printExplain(std::cout, res.qsos[static_cast<size_t>(n) - 1]);
+    } catch (const Error& e) {
+        std::cerr << args[0] << ":" << e.line << ": " << e.what() << "\n";
         return 1;
     }
     return 0;
@@ -82,6 +125,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (cmd == "run") return cmdRun(args);
+    if (cmd == "explain") return cmdExplain(args);
     if (cmd == "-h" || cmd == "--help") {
         usage(std::cout);
         return 0;
