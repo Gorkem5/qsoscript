@@ -143,6 +143,17 @@ TEST(explain_trace_has_the_steps) {
     CHECK(r.qsos[0].trace.empty());
 }
 
+TEST(explain_dupe_names_the_earlier_qso) {
+    Program p = parseProgram("exchange rst\n");
+    std::istringstream in(kTwoQso);
+    CabrilloLog log = readCabrillo(in, 1);
+    RunOptions opt;
+    opt.trace = true;
+    Result r = runContest(p, log, opt);
+    CHECK(r.qsos[1].status == QsoResult::Dupe);
+    CHECK_EQ(r.qsos[1].trace[0], std::string("dupe of QSO #1"));
+}
+
 TEST(bonus_must_be_numeric) {
     CHECK_THROWS(runText("exchange rst\nbonus \"x\" = \"abc\"\n", kTwoQso));
 }

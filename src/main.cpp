@@ -86,9 +86,10 @@ static int cmdExplain(const std::vector<std::string>& args) {
         usage(std::cerr);
         return 2;
     }
-    int n = std::atoi(args[2].c_str());
-    if (n < 1) {
-        std::cerr << "QSO number must be 1 or more\n";
+    char* end = nullptr;
+    long n = std::strtol(args[2].c_str(), &end, 10);
+    if (end == args[2].c_str() || *end != '\0' || n < 1) {
+        std::cerr << "'" << args[2] << "' is not a QSO number (1 or more)\n";
         return 2;
     }
     Program prog;
@@ -101,9 +102,9 @@ static int cmdExplain(const std::vector<std::string>& args) {
     try {
         RunOptions opt;
         opt.trace = true;
-        opt.onlyQso = n;
+        opt.onlyQso = static_cast<int>(n);
         Result res = runContest(prog, log, opt);
-        printExplain(std::cout, res.qsos[n - 1]);
+        printExplain(std::cout, res.qsos[static_cast<size_t>(n) - 1]);
     } catch (const Error& e) {
         std::cerr << args[0] << ":" << e.line << ": " << e.what() << "\n";
         return 1;

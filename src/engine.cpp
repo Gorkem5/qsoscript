@@ -1,5 +1,6 @@
 #include "engine.hpp"
 
+#include <map>
 #include <set>
 
 #include "callsign.hpp"
@@ -141,7 +142,7 @@ Result runContest(const Program& prog, const CabrilloLog& log, const RunOptions&
         }
     }
 
-    std::set<std::string> seenDupes;
+    std::map<std::string, int> seenDupes;  // key -> number of the QSO that counted
     std::set<std::string> seenMults;
     std::set<std::string> bands, modes;
     for (auto& m : prog.multipliers) res.multCounts.push_back({m.name, 0});
@@ -164,11 +165,12 @@ Result runContest(const Program& prog, const CabrilloLog& log, const RunOptions&
             for (auto& kv : env.vars) r.vars.push_back({kv.first, kv.second.toString()});
 
         std::string key = dupeKey(prog, env, q.fileLine);
-        if (seenDupes.count(key)) {
+        auto earlier = seenDupes.find(key);
+        if (earlier != seenDupes.end()) {
             r.status = QsoResult::Dupe;
             r.reason = "already worked (" + q.call + " on " + q.band + ")";
             ++res.dupes;
-            if (trace) trace->push_back("dupe: same key as an earlier QSO");
+            if (trace) trace->push_back("dupe of QSO #" + std::to_string(earlier->second));
             res.qsos.push_back(r);
             continue;
         }
@@ -198,7 +200,7 @@ Result runContest(const Program& prog, const CabrilloLog& log, const RunOptions&
         }
 
         // only QSOs that count can make a later one a dupe
-        seenDupes.insert(key);
+        seenDupes[key] = q.number;
         r.points = pts;
         ++res.valid;
         res.qsoPoints += pts;
@@ -227,7 +229,9 @@ Result runContest(const Program& prog, const CabrilloLog& log, const RunOptions&
                 ++res.mults;
                 bs.mults++;
                 r.newMults.push_back(m.name + "=" + val);
-                if (trace) trace->push_back("new multiplier " + m.name + "=" + val + " (" + m.scope + ")");
+                if (trace)
+                    trace->push_back("line " + std::to_string(m.line) + ": new multiplier " + m.name + "=" + val +
+                                     " (" + m.scope + ")");
             }
         }
         res.qsos.push_back(r);
