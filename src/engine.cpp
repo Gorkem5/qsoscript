@@ -2,6 +2,8 @@
 
 #include <set>
 
+#include "callsign.hpp"
+
 namespace qs {
 
 namespace {
@@ -109,6 +111,13 @@ Env qsoEnv(const Program& prog, const CabrilloLog& log, const Qso& q, const Env&
     env.set("hour", Value::number(q.time / 100));
     env.set("minute", Value::number(static_cast<double>(q.stamp - firstStamp)));
     env.set("qso_no", Value::number(q.number));
+    CallInfo them = lookupCall(q.call);
+    CallInfo me = lookupCall(q.mycall);
+    env.set("prefix", Value::string(callPrefix(q.call)));
+    env.set("dxcc", Value::string(them.dxcc));
+    env.set("continent", Value::string(them.continent));
+    env.set("mydxcc", Value::string(me.dxcc));
+    env.set("mycontinent", Value::string(me.continent));
     for (size_t i = 0; i < prog.exchange.size(); ++i) {
         env.set("sent_" + prog.exchange[i], Value::string(q.sent[i]));
         env.set("rcvd_" + prog.exchange[i], Value::string(q.rcvd[i]));
