@@ -1,5 +1,6 @@
 add_executable(qs_tests
   test_main.cpp
+  test_expr.cpp
 )
 target_link_libraries(qs_tests PRIVATE qslib)
 target_include_directories(qs_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
