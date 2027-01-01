@@ -1,0 +1,9 @@
+build/
+build-*/
+CMakeFiles/
+*.o
+.vscode/
+.idea/
+out/
+out.csv
+*.csv

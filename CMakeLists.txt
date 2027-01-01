@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.16)
+project(qsoscript VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+add_library(qslib
+  src/version.cpp
+)
+target_include_directories(qslib PUBLIC src)
+if(MSVC)
+  target_compile_options(qslib PRIVATE /W4)
+else()
+  target_compile_options(qslib PRIVATE -Wall -Wextra)
+endif()
+
+add_executable(qsoscript src/main.cpp)
+target_link_libraries(qsoscript PRIVATE qslib)
+
+enable_testing()
+add_subdirectory(tests)
