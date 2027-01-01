@@ -15,7 +15,7 @@ using namespace qs;
 static void usage(std::ostream& o) {
     o << "qsoscript " << version() << "\n"
       << "usage:\n"
-      << "  qsoscript run <rules> <log.cbr> [-v]\n"
+      << "  qsoscript run <rules> <log.cbr> [-v] [--csv out.csv]\n"
       << "  qsoscript explain <rules> <log.cbr> <qso-number>\n"
       << "  qsoscript check <rules>\n"
       << "  qsoscript --version\n";
@@ -59,9 +59,17 @@ static bool loadLog(const std::string& path, const Program& prog, CabrilloLog& l
 static int cmdRun(const std::vector<std::string>& args) {
     std::vector<std::string> files;
     bool verbose = false;
-    for (auto& a : args) {
+    std::string csvPath;
+    for (size_t i = 0; i < args.size(); ++i) {
+        const std::string& a = args[i];
         if (a == "-v" || a == "--verbose") verbose = true;
-        else if (!a.empty() && a[0] == '-') {
+        else if (a == "--csv") {
+            if (i + 1 >= args.size()) {
+                std::cerr << "--csv needs a file name\n";
+                return 2;
+            }
+            csvPath = args[++i];
+        } else if (!a.empty() && a[0] == '-') {
             std::cerr << "unknown option " << a << "\n";
             return 2;
         } else files.push_back(a);
@@ -76,6 +84,14 @@ static int cmdRun(const std::vector<std::string>& args) {
     try {
         Result res = runContest(prog, log);
         printReport(std::cout, res, verbose);
+        if (!csvPath.empty()) {
+            std::ofstream cf(csvPath);
+            if (!cf) {
+                std::cerr << "cannot write " << csvPath << "\n";
+                return 1;
+            }
+            writeCsv(cf, res);
+        }
     } catch (const Error& e) {
         std::cerr << files[0] << ":" << e.line << ": " << e.what() << "\n";
         return 1;
