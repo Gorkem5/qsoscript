@@ -11,6 +11,9 @@ endif()
 
 add_library(qslib
   src/version.cpp
+  src/lexer.cpp
+  src/parser.cpp
+  src/eval.cpp
 )
 target_include_directories(qslib PUBLIC src)
 if(MSVC)
