@@ -3,7 +3,17 @@ add_executable(qs_tests
   test_expr.cpp
   test_program.cpp
   test_cabrillo.cpp
+  test_engine.cpp
 )
 target_link_libraries(qs_tests PRIVATE qslib)
 target_include_directories(qs_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(qs_tests PRIVATE EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/examples")
 add_test(NAME qs_tests COMMAND qs_tests)
+
+# end-to-end through the real binary
+add_test(NAME cli_run_example
+  COMMAND qsoscript run ${CMAKE_SOURCE_DIR}/examples/frostbite.rules ${CMAKE_SOURCE_DIR}/examples/frostbite.cbr)
+set_tests_properties(cli_run_example PROPERTIES PASS_REGULAR_EXPRESSION "FINAL SCORE:  310")
+add_test(NAME cli_missing_rules_file
+  COMMAND qsoscript run ${CMAKE_SOURCE_DIR}/examples/nope.rules ${CMAKE_SOURCE_DIR}/examples/frostbite.cbr)
+set_tests_properties(cli_missing_rules_file PROPERTIES WILL_FAIL TRUE)

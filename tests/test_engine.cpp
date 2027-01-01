@@ -1,0 +1,114 @@
+#include <fstream>
+#include <sstream>
+
+#include "check.hpp"
+#include "engine.hpp"
+#include "report.hpp"
+
+using namespace qs;
+
+static std::string slurp(const std::string& path) {
+    std::ifstream f(path);
+    if (!f) throw std::runtime_error("cannot open " + path);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return ss.str();
+}
+
+static Result runText(const std::string& rules, const std::string& logText) {
+    Program p = parseProgram(rules);
+    std::istringstream in(logText);
+    CabrilloLog log = readCabrillo(in, p.exchange.size());
+    // the log lives only for this call, so keep QSO pointers out of the result we return
+    Result r = runContest(p, log);
+    for (auto& q : r.qsos) q.qso = nullptr;
+    return r;
+}
+
+TEST(example_frostbite_score) {
+    Program p = parseProgram(slurp(std::string(EXAMPLES_DIR) + "/frostbite.rules"));
+    std::ifstream in(std::string(EXAMPLES_DIR) + "/frostbite.cbr");
+    CabrilloLog log = readCabrillo(in, p.exchange.size());
+    Result r = runContest(p, log);
+    CHECK_EQ(r.qsos.size(), size_t(15));
+    CHECK_EQ(r.valid, 11);
+    CHECK_EQ(r.dupes, 2);
+    CHECK_EQ(r.rejected, 1);
+    CHECK_EQ(r.malformed, 1);
+    CHECK_EQ(r.qsoPoints, 21.0);
+    CHECK_EQ(r.mults, 10);
+    CHECK_EQ(r.bonusPoints, 100.0);
+    CHECK_EQ(r.total, 310.0);
+}
+
+TEST(example_report_mentions_problems) {
+    Program p = parseProgram(slurp(std::string(EXAMPLES_DIR) + "/frostbite.rules"));
+    std::ifstream in(std::string(EXAMPLES_DIR) + "/frostbite.cbr");
+    CabrilloLog log = readCabrillo(in, p.exchange.size());
+    Result r = runContest(p, log);
+    std::ostringstream os;
+    printReport(os, r, false);
+    std::string s = os.str();
+    CHECK(s.find("FINAL SCORE:  310") != std::string::npos);
+    CHECK(s.find("dupe") != std::string::npos);
+    CHECK(s.find("phone RST must be two digits") != std::string::npos);
+    CHECK(s.find("malformed") != std::string::npos);
+}
+
+static const char* kTwoQso =
+    "CALLSIGN: K1A\n"
+    "QSO: 14025 CW 2027-01-01 1200 K1A 599 W1AW 599\n"
+    "QSO: 14030 CW 2027-01-01 1201 K1A 599 W1AW 599\n"
+    "QSO:  7030 CW 2027-01-01 1202 K1A 599 W1AW 599\n";
+
+TEST(default_points_is_one_per_qso_and_dupe_by_call_band) {
+    Result r = runText("exchange rst\n", kTwoQso);
+    CHECK_EQ(r.valid, 2);
+    CHECK_EQ(r.dupes, 1);
+    CHECK_EQ(r.total, 2.0);
+}
+
+TEST(custom_dupe_fields) {
+    Result r = runText("exchange rst\ndupe call\n", kTwoQso);
+    CHECK_EQ(r.valid, 1);
+    CHECK_EQ(r.dupes, 2);
+}
+
+TEST(multiplier_scopes) {
+    std::string base = "exchange rst\ndupe call band\n";
+    Result all = runText(base + "multiplier c = call\n", kTwoQso);
+    CHECK_EQ(all.mults, 1);
+    Result perBand = runText(base + "multiplier c per band = call\n", kTwoQso);
+    CHECK_EQ(perBand.mults, 2);
+}
+
+TEST(total_expression_and_bonus) {
+    Result r = runText(
+        "exchange rst\nmultiplier c per band = call\nbonus \"two bands\" = 10 when bands >= 2\n"
+        "total qso_points * 100 + bonus_points\n",
+        kTwoQso);
+    CHECK_EQ(r.total, 210.0);
+    CHECK_EQ(r.bonuses.size(), size_t(1));
+}
+
+TEST(points_block_variables) {
+    Result r = runText(
+        "exchange rst\npoints {\n let base = 3\n if rcvd_rst == 599 { base *= 2 }\n points = base\n}\n", kTwoQso);
+    CHECK_EQ(r.qsoPoints, 12.0);
+}
+
+TEST(assigning_undeclared_variable_is_an_error) {
+    CHECK_THROWS(runText("exchange rst\npoints {\n oops = 1\n}\n", kTwoQso));
+}
+
+TEST(minute_is_relative_to_first_qso) {
+    Result r = runText("exchange rst\npoints {\n if minute >= 2 { points = 5 } else { points = 1 }\n}\n", kTwoQso);
+    // qso 1 @0 -> 1, qso 2 is a dupe of it, qso 3 @2 -> 5
+    CHECK_EQ(r.qsoPoints, 6.0);
+}
+
+TEST(reject_without_condition) {
+    Result r = runText("exchange rst\npoints {\n reject \"nope\"\n}\n", kTwoQso);
+    CHECK_EQ(r.rejected, 2);  // the second one is a dupe of the first
+    CHECK_EQ(r.valid, 0);
+}
