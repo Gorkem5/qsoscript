@@ -57,6 +57,15 @@ std::string bandForFreq(double f) {
     return "?";
 }
 
+int bandRank(const std::string& band) {
+    int i = 0;
+    for (const auto& b : kBands) {
+        if (band == b.name) return i;
+        ++i;
+    }
+    return i;  // "?" and anything else goes last
+}
+
 std::string normalizeMode(const std::string& m) {
     std::string u = upperStr(m);
     if (u == "CW") return "cw";

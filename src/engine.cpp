@@ -153,7 +153,7 @@ Result runContest(const Program& prog, const CabrilloLog& log, const RunOptions&
         std::vector<std::string>* trace = tracing ? &r.trace : nullptr;
 
         std::string key = dupeKey(prog, env, q.fileLine);
-        if (!seenDupes.insert(key).second) {
+        if (seenDupes.count(key)) {
             r.status = QsoResult::Dupe;
             r.reason = "already worked (" + q.call + " on " + q.band + ")";
             ++res.dupes;
@@ -186,6 +186,8 @@ Result runContest(const Program& prog, const CabrilloLog& log, const RunOptions&
             trace->push_back("no points block, 1 point per QSO");
         }
 
+        // only QSOs that count can make a later one a dupe
+        seenDupes.insert(key);
         r.points = pts;
         ++res.valid;
         res.qsoPoints += pts;
@@ -236,7 +238,10 @@ Result runContest(const Program& prog, const CabrilloLog& log, const RunOptions&
 
     for (auto& b : prog.bonuses) {
         if (b.cond && !evalExpr(*b.cond, agg).truthy()) continue;
-        double amt = evalExpr(*b.amount, agg).num;
+        Value av = evalExpr(*b.amount, agg);
+        if (av.type != Value::Num)
+            throw Error("bonus \"" + b.name + "\" must be a number, got '" + av.toString() + "'", b.line);
+        double amt = av.num;
         res.bonuses.push_back({b.name, amt});
         res.bonusPoints += amt;
     }
@@ -244,6 +249,7 @@ Result runContest(const Program& prog, const CabrilloLog& log, const RunOptions&
 
     if (prog.total) {
         Value t = evalExpr(*prog.total, agg);
+        if (t.type != Value::Num) throw Error("total must be a number, got '" + t.toString() + "'", prog.total->line);
         res.total = t.num;
     } else if (prog.multipliers.empty()) {
         res.total = res.qsoPoints + res.bonusPoints;

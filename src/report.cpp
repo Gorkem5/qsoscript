@@ -1,5 +1,6 @@
 #include "report.hpp"
 
+#include <algorithm>
 #include <iomanip>
 #include <sstream>
 
@@ -27,7 +28,10 @@ void printReport(std::ostream& out, const Result& r, bool verbose) {
         << std::setw(7) << "Mults" << "\n";
     int tq = 0, tm = 0;
     double tp = 0;
-    for (auto& kv : r.perBand) {
+    std::vector<std::pair<std::string, BandStats>> bands(r.perBand.begin(), r.perBand.end());
+    std::sort(bands.begin(), bands.end(),
+              [](const auto& a, const auto& b) { return bandRank(a.first) < bandRank(b.first); });
+    for (auto& kv : bands) {
         out << std::left << std::setw(8) << kv.first << std::right << std::setw(6) << kv.second.qsos << std::setw(9)
             << num(kv.second.points) << std::setw(7) << kv.second.mults << "\n";
         tq += kv.second.qsos;

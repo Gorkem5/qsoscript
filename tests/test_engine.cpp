@@ -109,6 +109,31 @@ TEST(minute_is_relative_to_first_qso) {
 
 TEST(reject_without_condition) {
     Result r = runText("exchange rst\npoints {\n reject \"nope\"\n}\n", kTwoQso);
-    CHECK_EQ(r.rejected, 2);  // the second one is a dupe of the first
+    CHECK_EQ(r.rejected, 3);
     CHECK_EQ(r.valid, 0);
+}
+
+TEST(rejected_qso_does_not_make_a_dupe) {
+    const char* log =
+        "QSO: 14025 CW 2027-01-01 1200 K1A 5 W1AW 5\n"
+        "QSO: 14025 CW 2027-01-01 1201 K1A 5 W1AW 599\n";
+    Result r = runText("exchange rst\npoints {\n reject \"short rst\" when len(rcvd_rst) < 3\n}\n", log);
+    CHECK_EQ(r.rejected, 1);
+    CHECK_EQ(r.dupes, 0);
+    CHECK_EQ(r.valid, 1);
+}
+
+TEST(bonus_must_be_numeric) {
+    CHECK_THROWS(runText("exchange rst\nbonus \"x\" = \"abc\"\n", kTwoQso));
+}
+
+TEST(band_order_in_report) {
+    Program p = parseProgram("exchange rst\n");
+    std::istringstream in(kTwoQso);
+    CabrilloLog log = readCabrillo(in, 1);
+    Result r = runContest(p, log);
+    std::ostringstream os;
+    printReport(os, r, false);
+    std::string s = os.str();
+    CHECK(s.find("40m") < s.find("20m"));
 }
