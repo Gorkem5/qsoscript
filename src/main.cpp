@@ -4,6 +4,7 @@
 #include <sstream>
 
 #include "cabrillo.hpp"
+#include "checker.hpp"
 #include "engine.hpp"
 #include "program.hpp"
 #include "report.hpp"
@@ -16,6 +17,7 @@ static void usage(std::ostream& o) {
       << "usage:\n"
       << "  qsoscript run <rules> <log.cbr> [-v]\n"
       << "  qsoscript explain <rules> <log.cbr> <qso-number>\n"
+      << "  qsoscript check <rules>\n"
       << "  qsoscript --version\n";
 }
 
@@ -81,6 +83,31 @@ static int cmdRun(const std::vector<std::string>& args) {
     return 0;
 }
 
+static int cmdCheck(const std::vector<std::string>& args) {
+    if (args.size() != 1) {
+        usage(std::cerr);
+        return 2;
+    }
+    Program prog;
+    if (!loadRules(args[0], prog)) return 1;
+    auto diags = checkProgram(prog);
+    int errors = 0;
+    for (auto& d : diags) {
+        std::cerr << args[0];
+        if (d.line > 0) std::cerr << ":" << d.line;
+        std::cerr << ": " << (d.isError ? "error" : "warning") << ": " << d.message << "\n";
+        if (d.isError) ++errors;
+    }
+    if (errors) {
+        std::cerr << errors << " error(s)\n";
+        return 1;
+    }
+    std::cout << args[0] << ": ok";
+    if (!diags.empty()) std::cout << " (" << diags.size() << " warning(s))";
+    std::cout << "\n";
+    return 0;
+}
+
 static int cmdExplain(const std::vector<std::string>& args) {
     if (args.size() != 3) {
         usage(std::cerr);
@@ -126,6 +153,7 @@ int main(int argc, char** argv) {
     }
     if (cmd == "run") return cmdRun(args);
     if (cmd == "explain") return cmdExplain(args);
+    if (cmd == "check") return cmdCheck(args);
     if (cmd == "-h" || cmd == "--help") {
         usage(std::cout);
         return 0;

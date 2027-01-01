@@ -17,6 +17,7 @@ add_library(qslib
   src/eval.cpp
   src/cabrillo.cpp
   src/callsign.cpp
+  src/checker.cpp
   src/engine.cpp
   src/report.cpp
 )
