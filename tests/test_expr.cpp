@@ -85,6 +85,17 @@ TEST(builtin_functions) {
     CHECK_EQ(ev("abs(-3)").num, 3.0);
 }
 
+TEST(callsign_functions) {
+    CHECK_EQ(ev("prefix(\"dl1abc\")").str, std::string("DL1"));
+    CHECK_EQ(ev("dxcc(\"JA1XYZ\")").str, std::string("Japan"));
+    CHECK_EQ(ev("continent(\"VK2AA\")").str, std::string("OC"));
+}
+
+TEST(choose_function) {
+    CHECK_EQ(ev("choose(1 < 2, \"a\", \"b\")").str, std::string("a"));
+    CHECK_EQ(ev("choose(0, 1, 2)").num, 2.0);
+}
+
 TEST(string_concat) {
     CHECK_EQ(ev("\"a\" + \"b\"").str, std::string("ab"));
 }

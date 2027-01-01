@@ -4,6 +4,8 @@
 #include <cctype>
 #include <cstdlib>
 
+#include "callsign.hpp"
+
 namespace qs {
 
 bool parseNumber(const std::string& s, double& out) {
@@ -77,7 +79,7 @@ static std::string upper(std::string s) {
 }
 
 static const char* kFunctions[] = {"upper", "lower", "len", "int", "abs", "min", "max", "substr",
-                                   "startswith", "str", "round"};
+                                   "startswith", "str", "round", "prefix", "dxcc", "continent", "choose"};
 
 bool isBuiltinFunction(const std::string& name) {
     for (const char* f : kFunctions)
@@ -149,6 +151,23 @@ static Value callFunction(const std::string& name, const std::vector<Value>& a, 
     if (name == "str") {
         argc(1, 1);
         return Value::string(a[0].toString());
+    }
+    if (name == "prefix") {
+        argc(1, 1);
+        return Value::string(callPrefix(upper(a[0].toString())));
+    }
+    if (name == "dxcc") {
+        argc(1, 1);
+        return Value::string(lookupCall(upper(a[0].toString())).dxcc);
+    }
+    if (name == "continent") {
+        argc(1, 1);
+        return Value::string(lookupCall(upper(a[0].toString())).continent);
+    }
+    if (name == "choose") {
+        // choose(cond, a, b): no lazy evaluation, both sides are computed
+        argc(3, 3);
+        return a[0].truthy() ? a[1] : a[2];
     }
     throw Error("unknown function '" + name + "'", line);
 }

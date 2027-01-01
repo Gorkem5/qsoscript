@@ -1,0 +1,24 @@
+# Winter DX Party -- another made-up contest, DX style.
+# 3 points for a different continent, 1 for another country on your continent,
+# nothing for your own country. Low bands get +1. Multipliers are DXCC
+# entities per band plus call prefixes over the whole contest (WPX style).
+contest "Winter DX Party"
+exchange rst serial
+dupe call band
+
+points {
+  if dxcc == mydxcc {
+    points = 0
+  } elif continent == mycontinent {
+    points = 1
+  } else {
+    points = 3
+  }
+  if points > 0 and band in [160m, 80m, 40m] {
+    points += 1
+  }
+}
+
+# your own country is not a multiplier
+multiplier dxcc per band = choose(dxcc != mydxcc, dxcc, "")
+multiplier prefix = prefix
