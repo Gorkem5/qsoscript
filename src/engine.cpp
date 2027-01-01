@@ -164,6 +164,8 @@ Result runContest(const Program& prog, const CabrilloLog& log, const RunOptions&
         if (tracing)
             for (auto& kv : env.vars) r.vars.push_back({kv.first, kv.second.toString()});
 
+        // FIXME: dupes use the call exactly as logged, so K1ABC and K1ABC/P count as different
+        // stations. Most contests want that, some don't, maybe a rules option later.
         std::string key = dupeKey(prog, env, q.fileLine);
         auto earlier = seenDupes.find(key);
         if (earlier != seenDupes.end()) {

@@ -161,6 +161,7 @@ CabrilloLog readCabrillo(std::istream& in, size_t exchangeFields) {
         std::string key = upperStr(trim(s.substr(0, colon)));
         std::string rest = trim(s.substr(colon + 1));
         if (key == "END-OF-LOG") break;
+        // TODO: warn when the mycall on a QSO line differs from CALLSIGN in the header
         if (key == "QSO") {
             Qso q;
             q.number = ++qsoCount;
