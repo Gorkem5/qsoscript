@@ -212,11 +212,8 @@ ExprPtr Parser::primary() {
 ExprPtr parseExpression(const std::string& src) {
     Parser p(tokenize(src));
     ExprPtr e = p.expression();
-    if (!p.atEnd()) {
-        // trailing newline token is fine, anything else is junk
-        Parser q(tokenize(src));
-        q.expression();
-    }
+    p.endOfStatement();
+    if (!p.atEnd()) p.failHere("unexpected trailing input");
     return e;
 }
 

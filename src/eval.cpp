@@ -61,8 +61,8 @@ static int compareValues(const Value& a, const Value& b, int line) {
     if (a.type == Value::Str && b.type == Value::Str) {
         return a.str < b.str ? -1 : (a.str > b.str ? 1 : 0);
     }
-    double x = needNum(a, line, "comparison");
-    double y = needNum(b, line, "comparison");
+    double x = needNum(a, line, "ordering comparison");
+    double y = needNum(b, line, "ordering comparison");
     return x < y ? -1 : (x > y ? 1 : 0);
 }
 

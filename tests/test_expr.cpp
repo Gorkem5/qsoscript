@@ -97,6 +97,21 @@ TEST(eval_errors) {
     CHECK_THROWS(ev("(1 + 2"));
 }
 
+TEST(trailing_junk_is_an_error) {
+    CHECK_THROWS(parseExpression("1 2"));
+    CHECK_THROWS(parseExpression("1 + 2 )"));
+    CHECK_EQ(parseExpression("1 + 2\n")->kind, Expr::Binary);
+}
+
+TEST(not_in_string_and_negative_mod) {
+    CHECK(ev("\"Z\" not in \"W1AW\"").b);
+    CHECK_EQ(ev("-7 % 4").num, -3.0);
+}
+
+TEST(int_of_garbage_is_zero) {
+    CHECK_EQ(ev("int(\"abc\")").num, 0.0);
+}
+
 TEST(parse_errors_have_line_numbers) {
     try {
         parseExpression("1 +\n");

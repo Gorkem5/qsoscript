@@ -14,6 +14,11 @@ public:
 
     ExprPtr expression();
     bool atEnd() const { return peek().kind == Tok::End; }
+    // skip newline tokens, used between statements
+    void endOfStatement() {
+        while (peek().kind == Tok::Newline) next();
+    }
+    [[noreturn]] void failHere(const std::string& msg) const { fail(msg); }
 
 private:
     const Token& peek(size_t ahead = 0) const;
