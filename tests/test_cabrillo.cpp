@@ -86,6 +86,23 @@ TEST(date_parsing) {
     CHECK_EQ(a, 0LL);
     CHECK(!parseDate("2027-13-01", a));
     CHECK(!parseDate("27-01-01", a));
+    CHECK(!parseDate("2027-02-29", a));
+    CHECK(parseDate("2028-02-29", a));
+    CHECK(!parseDate("2027-04-31", a));
+}
+
+TEST(band_edges) {
+    CHECK_EQ(bandForFreq(14000), std::string("20m"));
+    CHECK_EQ(bandForFreq(14350), std::string("20m"));
+    CHECK_EQ(bandForFreq(13999), std::string("?"));
+}
+
+TEST(lowercase_keys_work) {
+    CabrilloLog log = load("callsign: k1a\nqso: 14025 cw 2027-01-01 1200 K1A 599 W1AW 599\n", 1);
+    CHECK_EQ(log.callsign, std::string("K1A"));
+    CHECK_EQ(log.qsos.size(), size_t(1));
+    CHECK(!log.qsos[0].malformed);
+    CHECK_EQ(log.qsos[0].mode, std::string("cw"));
 }
 
 TEST(lines_without_key_warn) {

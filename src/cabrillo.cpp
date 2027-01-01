@@ -76,7 +76,11 @@ bool parseDate(const std::string& s, long long& days) {
     int y = std::atoi(s.substr(0, 4).c_str());
     int m = std::atoi(s.substr(5, 2).c_str());
     int d = std::atoi(s.substr(8, 2).c_str());
-    if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+    if (m < 1 || m > 12 || d < 1) return false;
+    static const int dim[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    bool leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    int maxDay = dim[m - 1] + (m == 2 && leap ? 1 : 0);
+    if (d > maxDay) return false;
     days = daysFromCivil(y, m, d);
     return true;
 }
