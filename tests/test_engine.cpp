@@ -154,6 +154,23 @@ TEST(explain_dupe_names_the_earlier_qso) {
     CHECK_EQ(r.qsos[1].trace[0], std::string("dupe of QSO #1"));
 }
 
+TEST(csv_has_one_row_per_qso) {
+    Program p = parseProgram(slurp(std::string(EXAMPLES_DIR) + "/frostbite.rules"));
+    std::ifstream in(std::string(EXAMPLES_DIR) + "/frostbite.cbr");
+    CabrilloLog log = readCabrillo(in, p.exchange.size());
+    Result r = runContest(p, log);
+    std::ostringstream os;
+    writeCsv(os, r);
+    std::string s = os.str();
+    int lines = 0;
+    for (char c : s)
+        if (c == '\n') ++lines;
+    CHECK_EQ(lines, 16);  // header + 15
+    CHECK(s.find("1,2027-01-01,1200,20m,cw,K1ABC,ok,2,qth=MA,\n") != std::string::npos);
+    // the reason contains no comma here, but dupes have parentheses, make sure nothing is mangled
+    CHECK(s.find("7,2027-01-01,1235,20m,cw,K1ABC,dupe,0,,already worked (K1ABC on 20m)") != std::string::npos);
+}
+
 TEST(bonus_must_be_numeric) {
     CHECK_THROWS(runText("exchange rst\nbonus \"x\" = \"abc\"\n", kTwoQso));
 }

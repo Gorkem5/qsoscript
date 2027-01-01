@@ -18,6 +18,32 @@ static const char* statusName(QsoResult::Status s) {
     return "?";
 }
 
+static std::string csvField(const std::string& s) {
+    if (s.find_first_of(",\"\n") == std::string::npos) return s;
+    std::string out = "\"";
+    for (char c : s) {
+        if (c == '"') out += '"';
+        out += c;
+    }
+    return out + "\"";
+}
+
+void writeCsv(std::ostream& out, const Result& r) {
+    out << "number,date,time,band,mode,call,status,points,new_mults,reason\n";
+    for (auto& q : r.qsos) {
+        const Qso& x = *q.qso;
+        if (q.status == QsoResult::Malformed) {
+            out << x.number << ",,,,,,malformed,0,," << csvField(q.reason) << "\n";
+            continue;
+        }
+        std::string mults;
+        for (auto& m : q.newMults) mults += (mults.empty() ? "" : ";") + m;
+        out << x.number << "," << x.date << "," << (x.time < 1000 ? "0" : "") << x.time << "," << x.band << ","
+            << x.mode << "," << x.call << "," << statusName(q.status) << "," << num(q.points) << ","
+            << csvField(mults) << "," << csvField(q.reason) << "\n";
+    }
+}
+
 void printExplain(std::ostream& out, const QsoResult& q) {
     out << "QSO #" << q.qso->number << " (log line " << q.qso->fileLine << ")\n";
     out << "  " << q.qso->raw << "\n\n";
