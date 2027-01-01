@@ -5,6 +5,7 @@ add_executable(qs_tests
   test_cabrillo.cpp
   test_engine.cpp
   test_callsign.cpp
+  test_checker.cpp
 )
 target_link_libraries(qs_tests PRIVATE qslib)
 target_include_directories(qs_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -21,6 +22,9 @@ set_tests_properties(cli_explain_example PROPERTIES PASS_REGULAR_EXPRESSION "new
 add_test(NAME cli_explain_out_of_range
   COMMAND qsoscript explain ${CMAKE_SOURCE_DIR}/examples/frostbite.rules ${CMAKE_SOURCE_DIR}/examples/frostbite.cbr 99)
 set_tests_properties(cli_explain_out_of_range PROPERTIES WILL_FAIL TRUE)
+add_test(NAME cli_check_example
+  COMMAND qsoscript check ${CMAKE_SOURCE_DIR}/examples/winter-dx.rules)
+set_tests_properties(cli_check_example PROPERTIES PASS_REGULAR_EXPRESSION "winter-dx.rules: ok")
 add_test(NAME cli_missing_rules_file
   COMMAND qsoscript run ${CMAKE_SOURCE_DIR}/examples/nope.rules ${CMAKE_SOURCE_DIR}/examples/frostbite.cbr)
 set_tests_properties(cli_missing_rules_file PROPERTIES WILL_FAIL TRUE)
