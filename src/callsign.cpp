@@ -94,7 +94,57 @@ const std::map<std::string, CallInfo>& table() {
 
 }  // namespace
 
-std::string callPrefix(const std::string& call) {
+// Reduce a portable call to something the prefix rules can work with:
+//   W1AW/P -> W1AW     K1ABC/4 -> K4ABC     EA8/DL1XYZ or DL1XYZ/EA8 -> EA8
+//   OH/DL1XYZ -> OH0 (a bare prefix without a digit gets a zero, like WPX)
+static std::string homeCall(const std::string& call) {
+    if (call.find('/') == std::string::npos) return call;
+
+    std::vector<std::string> parts;
+    std::string cur;
+    for (char c : call + "/") {
+        if (c == '/') {
+            if (!cur.empty()) parts.push_back(cur);
+            cur.clear();
+        } else {
+            cur += c;
+        }
+    }
+    // operating suffixes; M and A are also one-letter prefixes so they only count after the home call
+    static const char* noise[] = {"P", "M", "A", "MM", "AM", "QRP", "QRPP", "LH"};
+    std::vector<std::string> kept;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        bool skip = false;
+        for (const char* n : noise)
+            if (i > 0 && parts[i] == n) skip = true;
+        if (!skip) kept.push_back(parts[i]);
+    }
+    if (kept.empty()) return call;
+    if (kept.size() == 1) return kept[0];
+
+    const std::string& a = kept[0];
+    const std::string& b = kept[1];
+    if (b.size() == 1 && std::isdigit(static_cast<unsigned char>(b[0]))) {
+        // call area change, swap the last digit of the home call
+        std::string r = a;
+        for (size_t i = r.size(); i-- > 0;) {
+            if (std::isdigit(static_cast<unsigned char>(r[i]))) {
+                r[i] = b[0];
+                break;
+            }
+        }
+        return r;
+    }
+    // the shorter part is the prefix; on a tie we just take the first
+    std::string shorter = b.size() < a.size() ? b : a;
+    bool hasDigit = false;
+    for (char c : shorter)
+        if (std::isdigit(static_cast<unsigned char>(c))) hasDigit = true;
+    return hasDigit ? shorter : shorter + "0";
+}
+
+std::string callPrefix(const std::string& rawCall) {
+    std::string call = homeCall(rawCall);
     size_t last = std::string::npos;
     for (size_t i = 0; i < call.size(); ++i)
         if (std::isdigit(static_cast<unsigned char>(call[i]))) last = i;
@@ -102,7 +152,8 @@ std::string callPrefix(const std::string& call) {
     return call.substr(0, last + 1);
 }
 
-CallInfo lookupCall(const std::string& call) {
+CallInfo lookupCall(const std::string& rawCall) {
+    std::string call = homeCall(rawCall);
     const auto& t = table();
     size_t maxLen = call.size() < 4 ? call.size() : 4;
     for (size_t n = maxLen; n >= 1; --n) {
