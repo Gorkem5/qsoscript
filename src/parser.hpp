@@ -5,6 +5,7 @@
 
 #include "ast.hpp"
 #include "lexer.hpp"
+#include "program.hpp"
 
 namespace qs {
 
@@ -13,6 +14,7 @@ public:
     explicit Parser(std::vector<Token> toks) : toks_(std::move(toks)) {}
 
     ExprPtr expression();
+    Program program();
     bool atEnd() const { return peek().kind == Tok::End; }
     // skip newline tokens, used between statements
     void endOfStatement() {
@@ -38,6 +40,12 @@ private:
     ExprPtr term();
     ExprPtr unary();
     ExprPtr primary();
+
+    std::string expectIdent(const char* what);
+    void endOfLine();
+    std::vector<StmtPtr> block();
+    StmtPtr statement();
+    StmtPtr ifStatement();
 
     ExprPtr mk(Expr::Kind k, const std::string& name = "") const;
 

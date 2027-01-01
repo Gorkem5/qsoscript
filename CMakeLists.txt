@@ -13,6 +13,7 @@ add_library(qslib
   src/version.cpp
   src/lexer.cpp
   src/parser.cpp
+  src/program.cpp
   src/eval.cpp
 )
 target_include_directories(qslib PUBLIC src)
