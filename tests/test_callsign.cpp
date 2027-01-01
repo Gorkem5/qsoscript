@@ -60,6 +60,12 @@ TEST(portable_prefixes) {
     CHECK_EQ(callPrefix("VE3XYZ/MM"), std::string("VE3"));
 }
 
+TEST(portable_edge_cases) {
+    CHECK_EQ(callPrefix("EA8/DL1XYZ/P"), std::string("EA8"));
+    CHECK_EQ(callPrefix("M/DL1XYZ"), std::string("M0"));
+    CHECK_EQ(lookupCall("M/DL1XYZ").dxcc, std::string("England"));
+}
+
 TEST(portable_lookup) {
     CHECK_EQ(lookupCall("DL1XYZ/EA8").dxcc, std::string("Canary Islands"));
     CHECK_EQ(lookupCall("EA8/DL1XYZ").dxcc, std::string("Canary Islands"));

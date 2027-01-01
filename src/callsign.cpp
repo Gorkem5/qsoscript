@@ -110,13 +110,14 @@ static std::string homeCall(const std::string& call) {
             cur += c;
         }
     }
-    static const char* noise[] = {"P", "M", "A", "MM", "AM", "QRP", "QRPP", "LH", "R"};
+    // operating suffixes; M and A are also one-letter prefixes so they only count after the home call
+    static const char* noise[] = {"P", "M", "A", "MM", "AM", "QRP", "QRPP", "LH"};
     std::vector<std::string> kept;
-    for (auto& p : parts) {
+    for (size_t i = 0; i < parts.size(); ++i) {
         bool skip = false;
         for (const char* n : noise)
-            if (p == n) skip = true;
-        if (!skip) kept.push_back(p);
+            if (i > 0 && parts[i] == n) skip = true;
+        if (!skip) kept.push_back(parts[i]);
     }
     if (kept.empty()) return call;
     if (kept.size() == 1) return kept[0];
@@ -134,6 +135,7 @@ static std::string homeCall(const std::string& call) {
         }
         return r;
     }
+    // the shorter part is the prefix; on a tie we just take the first
     std::string shorter = b.size() < a.size() ? b : a;
     bool hasDigit = false;
     for (char c : shorter)
