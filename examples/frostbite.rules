@@ -1,0 +1,29 @@
+# Frostbite Sprint -- a made-up winter contest, used for the examples.
+# Exchange: RST + state/province (or DX)
+contest "Frostbite Sprint"
+exchange rst qth
+dupe call band mode
+
+let home_qth = "CT"
+
+points {
+  if mode == "cw" {
+    points = 2
+  } else {
+    points = 1
+  }
+  if band in [160m, 80m] {
+    points += 1
+  }
+  # no points for working your own state, but it still counts as a multiplier
+  if rcvd_qth == home_qth {
+    points = 0
+  }
+  reject "phone RST must be two digits" when mode == "phone" and len(rcvd_rst) != 2
+}
+
+multiplier qth per band = rcvd_qth
+
+bonus "five bands or more" = 100 when bands >= 5
+
+total qso_points * mults + bonus_points

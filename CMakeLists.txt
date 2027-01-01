@@ -16,6 +16,8 @@ add_library(qslib
   src/program.cpp
   src/eval.cpp
   src/cabrillo.cpp
+  src/engine.cpp
+  src/report.cpp
 )
 target_include_directories(qslib PUBLIC src)
 if(MSVC)

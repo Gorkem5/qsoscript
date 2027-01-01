@@ -35,6 +35,8 @@ struct CabrilloLog {
 
 // kHz -> "20m" etc, "?" when it is not in a known band
 std::string bandForFreq(double freq);
+// sort key for printing bands in a sensible order (160m first, unknown last)
+int bandRank(const std::string& band);
 std::string normalizeMode(const std::string& m);
 // days since 1970-01-01 for a civil date, false if it does not look like a date
 bool parseDate(const std::string& s, long long& days);

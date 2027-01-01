@@ -1,0 +1,79 @@
+#include "report.hpp"
+
+#include <algorithm>
+#include <iomanip>
+#include <sstream>
+
+namespace qs {
+
+static std::string num(double d) { return Value::number(d).toString(); }
+
+static const char* statusName(QsoResult::Status s) {
+    switch (s) {
+        case QsoResult::Valid: return "ok";
+        case QsoResult::Dupe: return "dupe";
+        case QsoResult::Rejected: return "rejected";
+        case QsoResult::Malformed: return "malformed";
+    }
+    return "?";
+}
+
+void printReport(std::ostream& out, const Result& r, bool verbose) {
+    out << "Contest:    " << r.contest << "\n";
+    out << "Callsign:   " << (r.callsign.empty() ? "(none in log header)" : r.callsign) << "\n";
+    out << "QSO lines:  " << r.qsos.size() << "  (valid " << r.valid << ", dupes " << r.dupes << ", rejected "
+        << r.rejected << ", malformed " << r.malformed << ")\n\n";
+
+    out << std::left << std::setw(8) << "Band" << std::right << std::setw(6) << "QSOs" << std::setw(9) << "Points"
+        << std::setw(7) << "Mults" << "\n";
+    int tq = 0, tm = 0;
+    double tp = 0;
+    std::vector<std::pair<std::string, BandStats>> bands(r.perBand.begin(), r.perBand.end());
+    std::sort(bands.begin(), bands.end(),
+              [](const auto& a, const auto& b) { return bandRank(a.first) < bandRank(b.first); });
+    for (auto& kv : bands) {
+        out << std::left << std::setw(8) << kv.first << std::right << std::setw(6) << kv.second.qsos << std::setw(9)
+            << num(kv.second.points) << std::setw(7) << kv.second.mults << "\n";
+        tq += kv.second.qsos;
+        tp += kv.second.points;
+        tm += kv.second.mults;
+    }
+    out << std::left << std::setw(8) << "total" << std::right << std::setw(6) << tq << std::setw(9) << num(tp)
+        << std::setw(7) << tm << "\n\n";
+
+    if (!r.multCounts.empty()) {
+        out << "Multipliers\n";
+        for (auto& mc : r.multCounts) out << "  " << std::left << std::setw(14) << mc.first << mc.second << "\n";
+        out << "\n";
+    }
+    if (!r.bonuses.empty()) {
+        out << "Bonuses\n";
+        for (auto& b : r.bonuses) out << "  " << std::left << std::setw(20) << b.first << "+" << num(b.second) << "\n";
+        out << "\n";
+    }
+
+    // anything that did not count
+    int shown = 0;
+    bool any = false;
+    for (auto& q : r.qsos) {
+        if (q.status == QsoResult::Valid) continue;
+        if (!any) {
+            out << "Not counted\n";
+            any = true;
+        }
+        if (!verbose && shown >= 15) continue;
+        out << "  #" << std::left << std::setw(5) << q.qso->number << std::setw(10) << statusName(q.status) << q.reason
+            << "\n";
+        ++shown;
+    }
+    int notCounted = r.dupes + r.rejected + r.malformed;
+    if (any && !verbose && notCounted > shown) out << "  ... " << notCounted - shown << " more (use -v)\n";
+    if (any) out << "\n";
+
+    out << "QSO points:   " << num(r.qsoPoints) << "\n";
+    out << "Multipliers:  " << r.mults << "\n";
+    out << "Bonus points: " << num(r.bonusPoints) << "\n";
+    out << "FINAL SCORE:  " << num(r.total) << "\n";
+}
+
+}  // namespace qs
