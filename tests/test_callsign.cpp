@@ -42,10 +42,28 @@ static Result runExample(const char* rules, const char* log) {
 
 TEST(winter_dx_example) {
     Result r = runExample("winter-dx.rules", "winter-dx.cbr");
-    CHECK_EQ(r.valid, 12);
+    CHECK_EQ(r.valid, 14);
     CHECK_EQ(r.dupes, 1);
-    CHECK_EQ(r.qsoPoints, 36.0);
+    CHECK_EQ(r.qsoPoints, 39.0);  // K1ABC/4 is still the US (0), EA8/DL1XYZ is the Canaries (3)
     CHECK_EQ(r.multCounts[0].second, 10);  // dxcc per band
-    CHECK_EQ(r.multCounts[1].second, 12);  // prefixes
-    CHECK_EQ(r.total, 36.0 * 22);
+    CHECK_EQ(r.multCounts[1].second, 13);  // prefixes: K4 is new, EA8 is not
+    CHECK_EQ(r.total, 39.0 * 23);
+}
+
+TEST(portable_prefixes) {
+    CHECK_EQ(callPrefix("K1ABC/4"), std::string("K4"));
+    CHECK_EQ(callPrefix("W1AW/P"), std::string("W1"));
+    CHECK_EQ(callPrefix("DL1ABC/QRP"), std::string("DL1"));
+    CHECK_EQ(callPrefix("EA8/DL1XYZ"), std::string("EA8"));
+    CHECK_EQ(callPrefix("DL1XYZ/EA8"), std::string("EA8"));
+    CHECK_EQ(callPrefix("OH/DL1XYZ"), std::string("OH0"));
+    CHECK_EQ(callPrefix("VE3XYZ/MM"), std::string("VE3"));
+}
+
+TEST(portable_lookup) {
+    CHECK_EQ(lookupCall("DL1XYZ/EA8").dxcc, std::string("Canary Islands"));
+    CHECK_EQ(lookupCall("EA8/DL1XYZ").dxcc, std::string("Canary Islands"));
+    CHECK_EQ(lookupCall("K1ABC/4").dxcc, std::string("United States"));
+    CHECK_EQ(lookupCall("DL1ABC/P").dxcc, std::string("Germany"));
+    CHECK_EQ(lookupCall("W1AW/KH6").dxcc, std::string("Hawaii"));
 }
