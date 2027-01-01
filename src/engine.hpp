@@ -19,6 +19,7 @@ struct QsoResult {
     std::string reason;                 // why it was not valid
     std::vector<std::string> newMults;  // "section=MA"
     std::vector<std::string> trace;     // only filled when tracing is on
+    std::vector<std::pair<std::string, std::string>> vars;  // same, the env the rules saw
 };
 
 struct BandStats {

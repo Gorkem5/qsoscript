@@ -18,6 +18,25 @@ static const char* statusName(QsoResult::Status s) {
     return "?";
 }
 
+void printExplain(std::ostream& out, const QsoResult& q) {
+    out << "QSO #" << q.qso->number << " (log line " << q.qso->fileLine << ")\n";
+    out << "  " << q.qso->raw << "\n\n";
+    if (q.status == QsoResult::Malformed) {
+        out << "Malformed, not scored: " << q.reason << "\n";
+        return;
+    }
+    out << "Variables\n";
+    for (auto& kv : q.vars) out << "  " << std::left << std::setw(16) << kv.first << kv.second << "\n";
+    out << "\nWhat the rules did\n";
+    if (q.trace.empty()) out << "  (nothing)\n";
+    for (auto& t : q.trace) out << "  " << t << "\n";
+    out << "\nResult: " << statusName(q.status);
+    if (!q.reason.empty()) out << " - " << q.reason;
+    if (q.status == QsoResult::Valid) out << ", " << num(q.points) << " point(s)";
+    out << "\n";
+    for (auto& m : q.newMults) out << "  new multiplier: " << m << "\n";
+}
+
 void printReport(std::ostream& out, const Result& r, bool verbose) {
     out << "Contest:    " << r.contest << "\n";
     out << "Callsign:   " << (r.callsign.empty() ? "(none in log header)" : r.callsign) << "\n";

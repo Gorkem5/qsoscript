@@ -160,6 +160,8 @@ Result runContest(const Program& prog, const CabrilloLog& log, const RunOptions&
         Env env = qsoEnv(prog, log, q, consts, firstStamp);
         bool tracing = opt.trace && (opt.onlyQso == 0 || opt.onlyQso == q.number);
         std::vector<std::string>* trace = tracing ? &r.trace : nullptr;
+        if (tracing)
+            for (auto& kv : env.vars) r.vars.push_back({kv.first, kv.second.toString()});
 
         std::string key = dupeKey(prog, env, q.fileLine);
         if (seenDupes.count(key)) {
